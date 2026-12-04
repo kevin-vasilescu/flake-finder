@@ -7,6 +7,7 @@ from .io import load_results, DataError
 from .analysis import analyze as run_analysis
 from .stats import reruns_needed, red_probability, suite_green_probability
 from .sample_data import generate_sample
+from .junit import ingest_junit, IngestError
 from . import __version__
 
 app = typer.Typer(help="flake-finder: find flaky tests from CI history")
@@ -51,6 +52,20 @@ def validate(results_csv: str):
         load_results(results_csv)
         typer.echo("OK")
     except DataError as e:
+        typer.echo(f"Error: {e}", err=True)
+        raise typer.Exit(1)
+
+@app.command()
+def ingest(xml_paths: List[str] = typer.Argument(...),
+           meta: str = typer.Option(..., "--meta"),
+           out: str = typer.Option(..., "--out"),
+           max_bytes: int = typer.Option(104857600, "--max-bytes")):
+    """Ingest JUnit XML files into a results.csv using a meta.csv mapping."""
+    try:
+        df = ingest_junit(xml_paths, meta, max_bytes)
+        df.to_csv(out, index=False)
+        typer.echo(f"wrote {out}")
+    except (IngestError, DataError) as e:
         typer.echo(f"Error: {e}", err=True)
         raise typer.Exit(1)
 

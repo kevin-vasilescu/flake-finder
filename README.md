@@ -15,7 +15,27 @@ flakefind sample --out ./tmp
 flakefind validate ./tmp/results.csv
 flakefind analyze ./tmp/results.csv
 flakefind plan --fail-rate 0.05 --confidence 0.95 --tests 10
+flakefind quarantine ./tmp/results.csv --out ./tmp/q.txt
+flakefind ingest run1.xml run2.xml --meta meta.csv --out results.csv
 ```
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `analyze` | Analyze a results.csv and print a report |
+| `validate` | Validate a results.csv |
+| `plan` | Plan reruns and suite-green probability |
+| `sample` | Generate deterministic synthetic data |
+| `quarantine` | Write a quarantine list of flaky tests |
+| `ingest` | Convert JUnit XML files to results.csv |
+
+## Exit codes
+
+- 0: success
+- 1: validation or data error
+- 2: usage error
+- 3: flaky tests found (only with `--fail-on-flaky`)
 
 ## How it works
 
