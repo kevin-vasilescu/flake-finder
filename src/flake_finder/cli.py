@@ -83,6 +83,39 @@ def sample(runs: int = typer.Option(400, "--runs"),
     typer.echo(f"wrote {p / 'results.csv'}")
 
 @app.command()
+def quarantine(results_csv: str,
+               out: str = typer.Option(..., "--out"),
+               min_class: str = typer.Option("FLAKY", "--min-class"),
+               as_of: Optional[str] = typer.Option(None, "--as-of"),
+               window_days: int = typer.Option(30, "--window-days"),
+               confirm_commits: int = typer.Option(2, "--confirm-commits"),
+               confidence: float = typer.Option(0.95, "--confidence"),
+               assume_retries: int = typer.Option(1, "--assume-retries"),
+               branch: List[str] = typer.Option(None, "--branch"),
+               format: str = typer.Option("txt", "--format")):
+    """Write a quarantine list of flaky (or suspect) tests."""
+    try:
+        from datetime import date
+        cfg = Config(as_of=date.fromisoformat(as_of) if as_of else None,
+                     window_days=window_days, confirm_commits=confirm_commits,
+                     confidence=confidence, assume_retries=assume_retries,
+                     branches=tuple(branch) if branch else ())
+        df = load_results(results_csv)
+        result = run_analysis(df, cfg)
+        q = result.quarantine(min_class=min_class)
+        p = Path(out)
+        if format == "json":
+            import json
+            records = q.to_dict(orient="records")
+            p.write_text(json.dumps(records, sort_keys=True, indent=2), encoding="utf-8")
+        else:
+            p.write_text("\n".join(q["test_id"].tolist()) + "\n", encoding="utf-8")
+        typer.echo(f"wrote {p}")
+    except DataError as e:
+        typer.echo(f"Error: {e}", err=True)
+        raise typer.Exit(1)
+
+@app.command()
 def version():
     """Print version."""
     typer.echo(f"flakefind {__version__}")
